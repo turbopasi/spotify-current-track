@@ -1,61 +1,103 @@
-# 🎧 Spotify : Current Track 
+# 🎧 Spotify : Current Track
 
 ![NodeJS and Spotify Logo](https://image.prntscr.com/image/FHtaiEkPTjalgfKIupVZWg.png)
 
-##### What does it do
-Automatically fetches "currently playing track" information from user's Spotify Account and writes it into a plain *.txt file. Also outputs it to console. 
+Shows what you are currently playing on Spotify in your stream. It runs locally on your computer and gives you:
 
-#####  How does it work
-It utilizes Spotify's [`Web API`](https://developer.spotify.com/documentation/web-api/) and specifically the endpoint for current track informations `https://api.spotify.com/v1/me/player/currently-playing`. The user's `refresh_token` is used to make continuous requests on behalf of the authorized user. After a one-time authorization process the `refresh_token` is kept locally ⚠️ so please use at your own risk ⚠️. 
+- a **text file** for OBS, with a format you can change
+- an **overlay** with cover and progress bar, as an OBS browser source
+- a **history** of all tracks played during a stream
 
-##### Why did I create it
-I started streaming on Twitch and wanted to include my "currently playing" information within the stream's overlays. I am using OBS, so including text from a local *.txt is very simple. 
+Songs and podcast episodes are supported.
 
-##### What do you need
+## Setup
 
- - NodeJS & NPM
- - CLIENT_ID & CLIENT_SECRET from the [Spotify Developer Console](https://developer.spotify.com/dashboard/login)
- 
-# Setup
-**Install project**
+You need [Node.js](https://nodejs.org) 22.1 or newer and a Spotify account with Premium, which Spotify requires for creating an app.
+
 ```bash
 git clone https://github.com/turbopasi/spotify-current-track
 cd spotify-current-track
-npm install
-```
-
-**Create `.env` file in project root directory, input CLIENT_ID & CLIENT_SECRET and a few other variables**
-Should look like this:
-```ini
-SPOTIFY_CLIENT_ID=xxxxx
-SPOTIFY_CLIENT_SECRET=xxxxx
-PORT="8888"
-HOST="http://localhost:8888"
-OUTPUT_FILE="C:/Path/To/Output/song.txt"
-```
-
-**Start App**
-```bash
 npm start
 ```
-If you start it for the first time, follow the instructions in the console to authorize your user account with Spotify. After that, you should start to see the following:
 
-![Example Preview](https://image.prntscr.com/image/S_0T-Q0ySIaC_MHU_iB2gw.png)
-# Contribute
-Feel free to open pull requests if you want to contribute or enhance/improve the project.
+There is nothing to install. The first start guides you through the rest:
 
-The easiest way to review a pull request for a project maintainer is by submitting a pull request from a copy of the remote repository (usually called “fork”). In most cases, you won’t have the permission to push your changes directly to the project when contributing to open source software.
+1. The Spotify dashboard opens. Create an app there with the redirect URI `http://127.0.0.1:8888/callback` and the "Web API".
+2. Copy the **client ID** of the app into the console. You do not need the client secret.
+3. The Spotify login opens. Allow access, done.
 
-While on the Github webpage for this repository, you should see a “fork” button. Please fork this repo. From this online copy (fork), you can create pull requests if you push commits to it.
+From then on, `npm start` is all you need. Spotify logins expire after 180 days. The console reminds you two weeks before, so it does not happen in the middle of a stream.
 
-Clone your new fork to your computer with: `git clone --origin fork <your fork’s url>`
+## Using it in OBS
 
-Then, check out a new branch with `git checkout -b my-branch-name`
+- **Text:** add a text source, enable reading from a file and select `output/song.txt`.
+- **Overlay:** add a browser source with the URL `http://127.0.0.1:8888/overlay`, width 480 and height 124. See [Overlay options](#overlay-options) to change its look.
 
-Create your code / documentation changes in this branch, and commit when done. Once done, `git push fork your-branch-name`
+If nothing is playing, or during pauses and ads, the text file is empty and the overlay is hidden.
 
-Once this is finished pushing, you can go to your fork on GitHub. It should now ask you right away if you want to create a pull request. Clicking that button should set you up with a text field similar to when creating a new issue on GitHub. Fill it out and submit the pull request. Then, we can review it “Pull requests” in this original repository.
+### Overlay options
 
+Add options to the URL, so every scene can have its own look:
 
+```text
+http://127.0.0.1:8888/overlay?theme=light&accent=1db954&cover=off
+```
 
+| Option | Values | Default | Description |
+| --- | --- | --- | --- |
+| `theme` | `dark`, `light`, `clear` | `dark` | Colors. `clear` has no background. |
+| `accent` | hex color without `#` | depends on theme | Color of the progress bar |
+| `width` | `240` to `1920` | `480` | Width in pixels. Use the same width in OBS. |
+| `cover` | `on`, `off` | `on` | Show the cover |
+| `progress` | `on`, `off` | `on` | Show progress bar and time |
+| `album` | `on`, `off` | `off` | Show the album next to the artist |
 
+Invalid values are ignored. Long titles scroll automatically. For everything else, use the "Custom CSS" field of the browser source in OBS.
+
+## Settings
+
+The first start creates `config.json` with all settings. Restart the app after changing it. Only the client ID is stored separately, as `SPOTIFY_CLIENT_ID` in `.env`.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `port` | `8888` | Port of the local web server. The redirect URI in the dashboard can stay as it is. |
+| `outputFile` | `"output/song.txt"` | Text file to write, e.g. `"C:/Stream/song.txt"`. Use `/` instead of `\`. |
+| `textFormat` | `"{progress} / {duration} - {song} by {artist}"` | Content of the text file. `{album}` is available as well. |
+| `idleText` | `""` | Text to show if nothing is playing |
+| `history` | `true` | `false` disables the track lists in `output/history` |
+
+## How it works
+
+- The login uses the [Authorization Code flow with PKCE](https://developer.spotify.com/documentation/web-api/concepts/authorization-code-pkce-flow), which Spotify recommends for apps that run on the user's computer.
+- Spotify is asked every 5 seconds, and right after the end of a track. In between, the app counts the time itself to save requests.
+- If Spotify limits the number of requests, the app waits as long as Spotify asks it to.
+
+## Security
+
+- There is no client secret, so it cannot leak.
+- The web server can only be reached from your own computer.
+- The app can only read what you are currently playing (`user-read-currently-playing`).
+- ⚠️ Your login is stored **unencrypted** in `token/session.json`. Never share this file. On Linux and macOS, only your user can read it. On Windows, it inherits the permissions of the folder.
+- To revoke access, remove the app in your [Spotify account](https://www.spotify.com/account/apps/) and delete `token/session.json`.
+
+## Upgrading from 1.x
+
+1. Update Node.js to 22.1 or newer.
+2. Add `http://127.0.0.1:8888/callback` as redirect URI in the Spotify dashboard. `localhost` is no longer allowed.
+3. Run `npm start` and log in once.
+4. Your client ID stays in `.env`. All other settings are now in `config.json`, so copy your `PORT` and `OUTPUT_FILE` there if you changed them.
+5. Remove everything except `SPOTIFY_CLIENT_ID` from `.env`, and delete `token/refresh_token.txt`.
+
+The text file is now emptied when nothing is playing. Before, it kept the last track.
+
+## Development
+
+`npm test` runs all tests. The code has no dependencies.
+
+If you publish something based on this project, note Spotify's [design guidelines](https://developer.spotify.com/documentation/design), for example on using the Spotify logo.
+
+Pull requests are welcome: fork the repository, create a branch, run `npm test` and open a pull request.
+
+## License
+
+[MIT](LICENSE.md)

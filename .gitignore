@@ -1,14 +1,10 @@
 node_modules/
-node_modules
 
+# Personal settings and login
 .env
-*.env
-*env
+config.json
+token/*
+!token/.keep
 
-song.txt
-output/song.txt
-
-refresh_token.txt
-token/refresh_token.txt
-
+# Generated files
 *.txt

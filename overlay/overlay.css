@@ -1,0 +1,123 @@
+:root {
+  --background: rgb(18 18 18 / 90%);
+  --text: #fff;
+  --text-muted: #c8c8c8;
+  --bar: #535353;
+  --accent: #fff;
+  --shadow: none;
+}
+
+:root[data-theme="light"] {
+  --background: rgb(255 255 255 / 92%);
+  --text: #121212;
+  --text-muted: #555;
+  --bar: #ccc;
+  --accent: #121212;
+}
+
+:root[data-theme="clear"] {
+  --background: transparent;
+  --text-muted: #fff;
+  --bar: rgb(0 0 0 / 50%);
+  --shadow: 0 1px 3px #000;
+}
+
+/* The page background stays transparent, so OBS only shows the card. */
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  text-shadow: var(--shadow);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#card {
+  box-sizing: border-box;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: var(--width, 480px);
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--background);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+#card.visible {
+  opacity: 1;
+}
+
+#cover {
+  width: 96px;
+  height: 96px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.line {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.line span {
+  display: inline-block;
+}
+
+/* Long texts move to their end and back again. */
+.line.scrolling span {
+  animation: scroll var(--scroll-time) ease-in-out infinite alternate;
+}
+
+@keyframes scroll {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+
+  80%,
+  100% {
+    transform: translateX(var(--scroll-distance));
+  }
+}
+
+#song {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+#artist {
+  font-size: 17px;
+  color: var(--text-muted);
+}
+
+.bar {
+  height: 4px;
+  margin: 10px 0 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bar);
+}
+
+#progress {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
